@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../model/game.dart';
 import '../viewmodel/fetchgame.dart';
+import '../widgets/game_card.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -10,17 +11,16 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  late Future<List<Game>> gameList;
+  late Future<List<Game>> _future;
   String _searchQuery = '';
   String _selectedCategory = 'All';
 
   @override
   void initState() {
     super.initState();
-    gameList = fetchGames();
+    _future = fetchGames();
   }
 
-  // Pemetaan label kategori UI ke keyword genre di API/JSON
   String _mapCategoryToGenre(String label) {
     switch (label) {
       case 'Menembak':
@@ -36,20 +36,25 @@ class _HomeState extends State<Home> {
     }
   }
 
-  // Fungsi filter berdasarkan pencarian dan kategori
   List<Game> _filterGames(List<Game> games) {
+    final query = _searchQuery.toLowerCase();
     return games.where((game) {
-      final matchesSearch = game.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          game.genre.toLowerCase().contains(_searchQuery.toLowerCase());
+      final matchesSearch = game.title.toLowerCase().contains(query) ||
+          game.genre.toLowerCase().contains(query);
 
       bool matchesCategory = true;
       if (_selectedCategory != 'All') {
-        final targetGenre = _mapCategoryToGenre(_selectedCategory);
-        matchesCategory = game.genre.toLowerCase().contains(targetGenre.toLowerCase());
+        final target = _mapCategoryToGenre(_selectedCategory).toLowerCase();
+        matchesCategory = game.genre.toLowerCase().contains(target);
       }
-
       return matchesSearch && matchesCategory;
     }).toList();
+  }
+
+  List<Game> _newest(List<Game> games) {
+    final sorted = List<Game>.from(games);
+    sorted.sort((a, b) => b.releaseDate.compareTo(a.releaseDate));
+    return sorted;
   }
 
   Widget _buildCategoryItem(IconData icon, String label) {
@@ -65,10 +70,14 @@ class _HomeState extends State<Home> {
         width: 75,
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.cyanAccent.withOpacity(0.2) : const Color(0xFF1B2838),
+          color: isSelected
+              ? Colors.cyanAccent.withValues(alpha: 0.2)
+              : const Color(0xFF1B2838),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? Colors.cyanAccent : Colors.cyanAccent.withOpacity(0.3),
+            color: isSelected
+                ? Colors.cyanAccent
+                : Colors.cyanAccent.withValues(alpha: 0.3),
             width: isSelected ? 2.0 : 1.0,
           ),
         ),
@@ -76,7 +85,9 @@ class _HomeState extends State<Home> {
           children: [
             Icon(
               icon,
-              color: isSelected ? Colors.cyanAccent : Colors.cyanAccent.withOpacity(0.7),
+              color: isSelected
+                  ? Colors.cyanAccent
+                  : Colors.cyanAccent.withValues(alpha: 0.7),
               size: 24,
             ),
             const SizedBox(height: 4),
@@ -103,14 +114,14 @@ class _HomeState extends State<Home> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. Header Banner + Search Bar
+              // Header + pencarian
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF171D25),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.cyanAccent.withOpacity(0.3)),
+                  border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,7 +134,11 @@ class _HomeState extends State<Home> {
                           children: [
                             Text(
                               'Selamat Datang',
-                              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             SizedBox(height: 2),
                             Text(
@@ -147,11 +162,7 @@ class _HomeState extends State<Home> {
                       ),
                       child: TextField(
                         style: const TextStyle(color: Colors.white),
-                        onChanged: (value) {
-                          setState(() {
-                            _searchQuery = value;
-                          });
-                        },
+                        onChanged: (value) => setState(() => _searchQuery = value),
                         decoration: InputDecoration(
                           hintText: 'Masukkan judul game...',
                           hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
@@ -161,11 +172,7 @@ class _HomeState extends State<Home> {
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear, color: Colors.grey, size: 18),
-                                  onPressed: () {
-                                    setState(() {
-                                      _searchQuery = '';
-                                    });
-                                  },
+                                  onPressed: () => setState(() => _searchQuery = ''),
                                 )
                               : null,
                         ),
@@ -176,7 +183,7 @@ class _HomeState extends State<Home> {
               ),
               const SizedBox(height: 16),
 
-              // 2. Kategori Row
+              // Kategori
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -188,24 +195,33 @@ class _HomeState extends State<Home> {
               ),
               const SizedBox(height: 20),
 
-              // 3. Game Populer Horizontal Scroll
+              // Game Populer
               const Text(
                 'Game Populer',
                 style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
               FutureBuilder<List<Game>>(
-                future: gameList,
+                future: _future,
                 builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const SizedBox(
+                      height: 150,
+                      child: Center(
+                        child: Text('Gagal memuat data', style: TextStyle(color: Colors.grey)),
+                      ),
+                    );
+                  }
                   if (!snapshot.hasData) {
                     return const SizedBox(
                       height: 150,
-                      child: Center(child: CircularProgressIndicator(color: Colors.cyanAccent)),
+                      child: Center(
+                        child: CircularProgressIndicator(color: Colors.cyanAccent),
+                      ),
                     );
                   }
 
-                  final filtered = _filterGames(snapshot.data!);
-
+                  final filtered = _filterGames(snapshot.data!).take(10).toList();
                   if (filtered.isEmpty) {
                     return Container(
                       height: 100,
@@ -229,13 +245,14 @@ class _HomeState extends State<Home> {
                             decoration: BoxDecoration(
                               color: const Color(0xFF1B2838),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.cyanAccent.withOpacity(0.2)),
+                              border: Border.all(color: Colors.cyanAccent.withValues(alpha: 0.2)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                  borderRadius:
+                                      const BorderRadius.vertical(top: Radius.circular(12)),
                                   child: Image.network(
                                     game.thumbnail,
                                     height: 90,
@@ -255,7 +272,11 @@ class _HomeState extends State<Home> {
                                     children: [
                                       Text(
                                         game.title,
-                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -277,81 +298,28 @@ class _HomeState extends State<Home> {
               ),
               const SizedBox(height: 20),
 
-              // 4. Game Terbaru Vertical List
+              // Game Terbaru
               const Text(
                 'Game Terbaru',
                 style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
               FutureBuilder<List<Game>>(
-                future: gameList,
+                future: _future,
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) return const SizedBox();
 
-                  final filtered = _filterGames(snapshot.data!);
+                  final latest = _newest(_filterGames(snapshot.data!)).take(10).toList();
+                  if (latest.isEmpty) return const SizedBox();
 
-                  if (filtered.isEmpty) {
-                    return const SizedBox();
-                  }
-
-                  return ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final game = filtered[index];
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1B2838),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.cyanAccent.withOpacity(0.2)),
-                        ),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.network(
-                                game.thumbnail,
-                                width: 75,
-                                height: 75,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(
-                                  width: 75,
-                                  height: 75,
-                                  color: Colors.grey.shade900,
-                                  child: const Icon(Icons.gamepad, color: Colors.cyanAccent),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    game.title,
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(game.genre, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                                  Text(game.releaseDate, style: const TextStyle(color: Colors.grey, fontSize: 11)),
-                                ],
-                              ),
-                            ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF00D2FF),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                              onPressed: () => Navigator.pushNamed(context, '/detail', arguments: game.id),
-                              child: const Text('Baca Info', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                  return Column(
+                    children: latest
+                        .map((game) => GameCard(
+                              game: game,
+                              onTap: () =>
+                                  Navigator.pushNamed(context, '/detail', arguments: game.id),
+                            ))
+                        .toList(),
                   );
                 },
               ),

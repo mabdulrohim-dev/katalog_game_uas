@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'view/home.dart';
+import 'view/main_shell.dart';
 import 'view/list_game.dart';
 import 'view/detail.dart';
+import 'viewmodel/favorite_service.dart';
+import 'viewmodel/notification_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await FavoriteService.load();
+  try {
+    await NotificationService.init();
+  } catch (_) {
+    // Platform yang tidak mendukung notifikasi (misalnya web) tidak menghentikan app
+  }
   runApp(const MyApp());
 }
 
@@ -20,14 +29,13 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Steam Game Store',
+      title: 'Katalog Game',
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF0E141D),
         primaryColor: const Color(0xFF00D2FF),
       ),
-      initialRoute: '/',
+      home: const MainShell(),
       routes: {
-        '/': (context) => const Home(),
         '/list': (context) => const ListGamePage(),
         '/detail': (context) {
           final gameId = ModalRoute.of(context)!.settings.arguments as int;
