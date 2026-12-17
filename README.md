@@ -17,7 +17,36 @@ Project ini merupakan pengembangan lanjutan dari proyek UTS Mobile Programming.
 
 ## Screenshot
 
-<!-- Tambahkan screenshot di sini, misalnya di folder docs/ -->
+### Home view
+<img width="323" height="719" alt="image" src="https://github.com/user-attachments/assets/1aaadf00-4e11-40f5-a0d2-d3be881555ae" />
+
+### Release View
+<img width="323" height="719" alt="image" src="https://github.com/user-attachments/assets/98257548-fcc1-4c6e-a9aa-7ec2404dcb68" />
+
+### Favorite View
+<img width="323" height="719" alt="image" src="https://github.com/user-attachments/assets/591d7d67-d664-4a1d-a570-6623bc616fde" />
+
+### Info View
+<img width="323" height="719" alt="image" src="https://github.com/user-attachments/assets/79adbbcc-6a1e-4bb7-892d-db764c95b310" />
+
+### List View
+<img width="323" height="719" alt="image" src="https://github.com/user-attachments/assets/e8fd4771-7cce-42fc-872b-88bdda9ff038" />
+
+### Detail View
+<img width="323" height="719" alt="image" src="https://github.com/user-attachments/assets/198c0ea3-a52a-4039-ac73-1d88fd72a86b" />
+
+### Notifikasi Game Baru
+<img width="323" height="719" alt="image" src="https://github.com/user-attachments/assets/56b4e678-871e-487a-ac10-81887c6472df" />
+
+
+
+
+
+
+
+
+
+
 
 ## Teknologi
 
